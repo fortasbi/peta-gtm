@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/filter.css">
+<link rel="stylesheet" href="css/nouislider.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/tailDT.js"></script>
+<script src="js/nouislider.min.js"></script>
+<script src="js/wNumb.js"></script>
+        <script src="data/Gapoktan_Tani_Mandiri_UpdJun23_0.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[3.2273675039654637,99.1864104646155],[3.280239002109768,99.28466864038367]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        function pop_Gapoktan_Tani_Mandiri_UpdJun23_0(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Nama</th>\
+                        <td class="visible-with-data" id="Nama">' + (feature.properties['Nama'] !== null ? autolinker.link(String(feature.properties['Nama']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Desa_1</th>\
+                        <td class="visible-with-data" id="Desa_1">' + (feature.properties['Desa_1'] !== null ? autolinker.link(String(feature.properties['Desa_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Luas</th>\
+                        <td class="visible-with-data" id="Luas">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">X</th>\
+                        <td class="visible-with-data" id="X">' + (feature.properties['X'] !== null ? autolinker.link(String(feature.properties['X']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Y</th>\
+                        <td class="visible-with-data" id="Y">' + (feature.properties['Y'] !== null ? autolinker.link(String(feature.properties['Y']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Gapoktan_Tani_Mandiri_UpdJun23_0_0() {
+            return {
+                pane: 'pane_Gapoktan_Tani_Mandiri_UpdJun23_0',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(164,113,88,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Gapoktan_Tani_Mandiri_UpdJun23_0');
+        map.getPane('pane_Gapoktan_Tani_Mandiri_UpdJun23_0').style.zIndex = 400;
+        map.getPane('pane_Gapoktan_Tani_Mandiri_UpdJun23_0').style['mix-blend-mode'] = 'normal';
+        var layer_Gapoktan_Tani_Mandiri_UpdJun23_0 = new L.geoJson(json_Gapoktan_Tani_Mandiri_UpdJun23_0, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Gapoktan_Tani_Mandiri_UpdJun23_0',
+            layerName: 'layer_Gapoktan_Tani_Mandiri_UpdJun23_0',
+            pane: 'pane_Gapoktan_Tani_Mandiri_UpdJun23_0',
+            onEachFeature: pop_Gapoktan_Tani_Mandiri_UpdJun23_0,
+            style: style_Gapoktan_Tani_Mandiri_UpdJun23_0_0,
+        });
+        bounds_group.addLayer(layer_Gapoktan_Tani_Mandiri_UpdJun23_0);
+        map.addLayer(layer_Gapoktan_Tani_Mandiri_UpdJun23_0);
+        var overlaysTree = [
+            {label: '<img src="legend/Gapoktan_Tani_Mandiri_UpdJun23_0.png" /> Gapoktan_Tani_Mandiri_UpdJun23', layer: layer_Gapoktan_Tani_Mandiri_UpdJun23_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        var mapDiv = document.getElementById('map');
+        var row = document.createElement('div');
+        row.className="row";
+        row.id="all";
+        row.style.height = "100%";
+        var col1 = document.createElement('div');
+        col1.className="col9";
+        col1.id = "mapWindow";
+        col1.style.height = "99%";
+        col1.style.width = "80%";
+        col1.style.display = "inline-block";
+        var col2 = document.createElement('div');
+        col2.className="col3";
+        col2.id = "menu";
+        col2.style.display = "inline-block";
+        mapDiv.parentNode.insertBefore(row, mapDiv);
+        document.getElementById("all").appendChild(col1);
+        document.getElementById("all").appendChild(col2);
+        col1.appendChild(mapDiv)
+        var Filters = {"Luas": "real","Desa_1": "str","Nama": "str"};
+        function filterFunc() {
+          map.eachLayer(function(lyr){
+          if ("options" in lyr && "dataVar" in lyr["options"]){
+            features = this[lyr["options"]["dataVar"]].features.slice(0);
+            try{
+              for (key in Filters){
+                keyS = key.replace(/[^a-zA-Z0-9_]/g, "")
+                if (Filters[key] == "str" || Filters[key] == "bool"){
+                  var selection = [];
+                  var options = document.getElementById("sel_" + keyS).options
+                  for (var i=0; i < options.length; i++) {
+                    if (options[i].selected) selection.push(options[i].value);
+                  }
+                    try{
+                      if (key in features[0].properties){
+                        for (i = features.length - 1;
+                          i >= 0; --i){
+                          if (selection.indexOf(
+                          features[i].properties[key])<0
+                          && selection.length>0) {
+                          features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                  }
+                }
+                if (Filters[key] == "int"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (parseInt(features[i].properties[key])
+                          < sliderVals[0]
+                          || parseInt(features[i].properties[key])
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "real"){
+                  sliderVals =  document.getElementById(
+                    "div_" + keyS).noUiSlider.get();
+                  try{
+                    if (key in features[0].properties){
+                    for (i = features.length - 1; i >= 0; --i){
+                      if (features[i].properties[key]
+                          < sliderVals[0]
+                          || features[i].properties[key]
+                          > sliderVals[1]){
+                            features.splice(i,1);
+                          }
+                        }
+                      }
+                    } catch(err){
+                    }
+                  }
+                if (Filters[key] == "date"
+                  || Filters[key] == "datetime"
+                  || Filters[key] == "time"){
+                  try{
+                    if (key in features[0].properties){
+                      HTMLkey = key.replace(/[&\/\\#,+()$~%.'":*?<>{} ]/g, '');
+                      startdate = document.getElementById("dat_" +
+                        HTMLkey + "_date1").value.replace(" ", "T");
+                      enddate = document.getElementById("dat_" +
+                        HTMLkey + "_date2").value.replace(" ", "T");
+                      for (i = features.length - 1; i >= 0; --i){
+                        if (features[i].properties[key] < startdate
+                          || features[i].properties[key] > enddate){
+                          features.splice(i,1);
+                        }
+                      }
+                    }
+                  } catch(err){
+                  }
+                }
+              }
+            } catch(err){
+            }
+          this[lyr["options"]["layerName"]].clearLayers();
+          this[lyr["options"]["layerName"]].addData(features);
+          }
+          })
+        }
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_Luas = document.createElement("div");
+            div_Luas.id = "div_Luas";
+            div_Luas.className = "slider";
+            document.getElementById("menu").appendChild(div_Luas);
+            var lab_Luas = document.createElement('div');
+            lab_Luas.innerHTML  = 'Luas: <span id="val_Luas"></span>';
+            lab_Luas.className = 'filterlabel';
+            document.getElementById("menu").appendChild(lab_Luas);
+            var reset_Luas = document.createElement('div');
+            reset_Luas.innerHTML = 'clear filter';
+            reset_Luas.className = 'filterlabel';
+            lab_Luas.className = 'filterlabel';
+            reset_Luas.onclick = function() {
+                sel_Luas.noUiSlider.reset();
+            };
+            document.getElementById("menu").appendChild(reset_Luas);
+            var sel_Luas = document.getElementById('div_Luas');
+            noUiSlider.create(sel_Luas, {
+                connect: true,
+                start: [0.0482762196118, 5.495793139],
+                range: {
+                min: 0.0482762196118,
+                max: 5.495793139
+                }
+            });
+            sel_Luas.noUiSlider.on('update', function (values) {
+            val_Luas = document.getElementById('val_Luas');
+            val_Luas.innerHTML = values.join(' - ');
+                filterFunc()
+            });
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_Desa_1 = document.createElement('div');
+            div_Desa_1.id = "div_Desa_1";
+            div_Desa_1.className= "filterselect";
+            document.getElementById("menu").appendChild(div_Desa_1);
+            sel_Desa_1 = document.createElement('select');
+            sel_Desa_1.multiple = true;
+            sel_Desa_1.size = 9;
+            sel_Desa_1.id = "sel_Desa_1";
+            var Desa_1_options_str = "<option value='' unselected></option>";
+            sel_Desa_1.onchange = function(){filterFunc()};
+            Desa_1_options_str  += '<option value="Batu Tohap Gunung Serawan">Batu Tohap Gunung Serawan</option>';
+            Desa_1_options_str  += '<option value="Kandangan">Kandangan</option>';
+            Desa_1_options_str  += '<option value="Lain lain">Lain lain</option>';
+            Desa_1_options_str  += '<option value="Laut Tador">Laut Tador</option>';
+            Desa_1_options_str  += '<option value="Pelanggiran">Pelanggiran</option>';
+            Desa_1_options_str  += '<option value="Perkebunan Tanjung Kasau">Perkebunan Tanjung Kasau</option>';
+            Desa_1_options_str  += '<option value="Sei Semujur">Sei Semujur</option>';
+            Desa_1_options_str  += '<option value="Tanjung Kasau">Tanjung Kasau</option>';
+            Desa_1_options_str  += '<option value="Tanjung Prapat">Tanjung Prapat</option>';
+            sel_Desa_1.innerHTML = Desa_1_options_str;
+            div_Desa_1.appendChild(sel_Desa_1);
+            var lab_Desa_1 = document.createElement('div');
+            lab_Desa_1.innerHTML = 'Desa_1';
+            lab_Desa_1.className = 'filterlabel';
+            div_Desa_1.appendChild(lab_Desa_1);
+            var reset_Desa_1 = document.createElement('div');
+            reset_Desa_1.innerHTML = 'clear filter';
+            reset_Desa_1.className = 'filterlabel';
+            reset_Desa_1.onclick = function() {
+                var options = document.getElementById("sel_Desa_1").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_Desa_1.appendChild(reset_Desa_1);
+            document.getElementById("menu").appendChild(
+                document.createElement("div"));
+            var div_Nama = document.createElement('div');
+            div_Nama.id = "div_Nama";
+            div_Nama.className= "filterselect";
+            document.getElementById("menu").appendChild(div_Nama);
+            sel_Nama = document.createElement('select');
+            sel_Nama.multiple = true;
+            sel_Nama.size = 10;
+            sel_Nama.id = "sel_Nama";
+            var Nama_options_str = "<option value='' unselected></option>";
+            sel_Nama.onchange = function(){filterFunc()};
+            Nama_options_str  += '<option value="Abd. Muhaimin">Abd. Muhaimin</option>';
+            Nama_options_str  += '<option value="Abdi Purba">Abdi Purba</option>';
+            Nama_options_str  += '<option value="Abdul Aziz Purba">Abdul Aziz Purba</option>';
+            Nama_options_str  += '<option value="Abdul Fitriadi 1">Abdul Fitriadi 1</option>';
+            Nama_options_str  += '<option value="Abdul Fitriadi 2">Abdul Fitriadi 2</option>';
+            Nama_options_str  += '<option value="Abdul Gopur">Abdul Gopur</option>';
+            Nama_options_str  += '<option value="Abdul Haris Sofyan">Abdul Haris Sofyan</option>';
+            Nama_options_str  += '<option value="Abdul Kadir 1">Abdul Kadir 1</option>';
+            Nama_options_str  += '<option value="Abdul Kadir 2">Abdul Kadir 2</option>';
+            Nama_options_str  += '<option value="Abdul Rahmat Simbolon 1">Abdul Rahmat Simbolon 1</option>';
+            Nama_options_str  += '<option value="Abdul Rahmat Simbolon 2">Abdul Rahmat Simbolon 2</option>';
+            Nama_options_str  += '<option value="Abdul Rahmat Simbolon 3">Abdul Rahmat Simbolon 3</option>';
+            Nama_options_str  += '<option value="Abelya Person Damanik">Abelya Person Damanik</option>';
+            Nama_options_str  += '<option value="Aemelia">Aemelia</option>';
+            Nama_options_str  += '<option value="Agus Salim">Agus Salim</option>';
+            Nama_options_str  += '<option value="Agus Siregar 1">Agus Siregar 1</option>';
+            Nama_options_str  += '<option value="Agus Siregar 2">Agus Siregar 2</option>';
+            Nama_options_str  += '<option value="Agus Siregar 3">Agus Siregar 3</option>';
+            Nama_options_str  += '<option value="Agus Siregar 4">Agus Siregar 4</option>';
+            Nama_options_str  += '<option value="Agustina 1">Agustina 1</option>';
+            Nama_options_str  += '<option value="Agustina 2">Agustina 2</option>';
+            Nama_options_str  += '<option value="Agustina 3">Agustina 3</option>';
+            Nama_options_str  += '<option value="Agustina 4">Agustina 4</option>';
+            Nama_options_str  += '<option value="Akbor Situmeang">Akbor Situmeang</option>';
+            Nama_options_str  += '<option value="Albert Sibuea">Albert Sibuea</option>';
+            Nama_options_str  += '<option value="Alboin Nainggolan 1">Alboin Nainggolan 1</option>';
+            Nama_options_str  += '<option value="Alboin Nainggolan 2">Alboin Nainggolan 2</option>';
+            Nama_options_str  += '<option value="Alex Simbolon">Alex Simbolon</option>';
+            Nama_options_str  += '<option value="Alidugur Situmorang">Alidugur Situmorang</option>';
+            Nama_options_str  += '<option value="Alik">Alik</option>';
+            Nama_options_str  += '<option value="Alinafiah Lubis">Alinafiah Lubis</option>';
+            Nama_options_str  += '<option value="Almen Sitorus 1">Almen Sitorus 1</option>';
+            Nama_options_str  += '<option value="Almen Sitorus 2">Almen Sitorus 2</option>';
+            Nama_options_str  += '<option value="Aman Manurung">Aman Manurung</option>';
+            Nama_options_str  += '<option value="Ambri">Ambri</option>';
+            Nama_options_str  += '<option value="Amelia">Amelia</option>';
+            Nama_options_str  += '<option value="Amin">Amin</option>';
+            Nama_options_str  += '<option value="Amir Sitohang 1">Amir Sitohang 1</option>';
+            Nama_options_str  += '<option value="Amir Sitohang 2">Amir Sitohang 2</option>';
+            Nama_options_str  += '<option value="Amir Sitohang 3">Amir Sitohang 3</option>';
+            Nama_options_str  += '<option value="Amran Surip 1">Amran Surip 1</option>';
+            Nama_options_str  += '<option value="Amran Surip 2">Amran Surip 2</option>';
+            Nama_options_str  += '<option value="Amran Surip 3">Amran Surip 3</option>';
+            Nama_options_str  += '<option value="Andi Manurung 1">Andi Manurung 1</option>';
+            Nama_options_str  += '<option value="Andi Manurung 2">Andi Manurung 2</option>';
+            Nama_options_str  += '<option value="Andos Sinaga">Andos Sinaga</option>';
+            Nama_options_str  += '<option value="Anggi Hidayat Damanik">Anggi Hidayat Damanik</option>';
+            Nama_options_str  += '<option value="Anggiat Sitohang 1">Anggiat Sitohang 1</option>';
+            Nama_options_str  += '<option value="Anggiat Sitohang 2">Anggiat Sitohang 2</option>';
+            Nama_options_str  += '<option value="Anik M">Anik M</option>';
+            Nama_options_str  += '<option value="Aprido Tampubolon 1">Aprido Tampubolon 1</option>';
+            Nama_options_str  += '<option value="Aprido Tampubolon 2">Aprido Tampubolon 2</option>';
+            Nama_options_str  += '<option value="Ardin Dolok Saribu 1">Ardin Dolok Saribu 1</option>';
+            Nama_options_str  += '<option value="Ardin Dolok Saribu 2">Ardin Dolok Saribu 2</option>';
+            Nama_options_str  += '<option value="Ari Sangkot">Ari Sangkot</option>';
+            Nama_options_str  += '<option value="Arif Hamdani 1">Arif Hamdani 1</option>';
+            Nama_options_str  += '<option value="Arif Hamdani 2">Arif Hamdani 2</option>';
+            Nama_options_str  += '<option value="Arif Hamdani 3">Arif Hamdani 3</option>';
+            Nama_options_str  += '<option value="Arif Hamdani 4">Arif Hamdani 4</option>';
+            Nama_options_str  += '<option value="Arif Hamdani 5">Arif Hamdani 5</option>';
+            Nama_options_str  += '<option value="Ariyanto">Ariyanto</option>';
+            Nama_options_str  += '<option value="Asni Br. Damanik">Asni Br. Damanik</option>';
+            Nama_options_str  += '<option value="Asni Simbolon 1">Asni Simbolon 1</option>';
+            Nama_options_str  += '<option value="Asni Simbolon 2">Asni Simbolon 2</option>';
+            Nama_options_str  += '<option value="Asni Simbolon 3">Asni Simbolon 3</option>';
+            Nama_options_str  += '<option value="Bambang Irawan">Bambang Irawan</option>';
+            Nama_options_str  += '<option value="Bambang Susilo">Bambang Susilo</option>';
+            Nama_options_str  += '<option value="Bangun Sitorus 1">Bangun Sitorus 1</option>';
+            Nama_options_str  += '<option value="Bangun Sitorus 2">Bangun Sitorus 2</option>';
+            Nama_options_str  += '<option value="Bangun Sitorus 3">Bangun Sitorus 3</option>';
+            Nama_options_str  += '<option value="Basri Manurung">Basri Manurung</option>';
+            Nama_options_str  += '<option value="Basuki">Basuki</option>';
+            Nama_options_str  += '<option value="Belman Sitanggang 1">Belman Sitanggang 1</option>';
+            Nama_options_str  += '<option value="Belman Sitanggang 2">Belman Sitanggang 2</option>';
+            Nama_options_str  += '<option value="Benget">Benget</option>';
+            Nama_options_str  += '<option value="Benget Sitohang 1">Benget Sitohang 1</option>';
+            Nama_options_str  += '<option value="Benget Sitohang 2">Benget Sitohang 2</option>';
+            Nama_options_str  += '<option value="Benget Sitohang 3">Benget Sitohang 3</option>';
+            Nama_options_str  += '<option value="Bernat Situmorang">Bernat Situmorang</option>';
+            Nama_options_str  += '<option value="Bismar Rajagukguk">Bismar Rajagukguk</option>';
+            Nama_options_str  += '<option value="Bonar Sagala 1">Bonar Sagala 1</option>';
+            Nama_options_str  += '<option value="Bonar Sagala 2">Bonar Sagala 2</option>';
+            Nama_options_str  += '<option value="Bonar Sagala 3">Bonar Sagala 3</option>';
+            Nama_options_str  += '<option value="Bonar Sagala 4">Bonar Sagala 4</option>';
+            Nama_options_str  += '<option value="Bonar Sagala 5">Bonar Sagala 5</option>';
+            Nama_options_str  += '<option value="Bonar Sagala 6">Bonar Sagala 6</option>';
+            Nama_options_str  += '<option value="Bonar Sagala 7">Bonar Sagala 7</option>';
+            Nama_options_str  += '<option value="Boniran">Boniran</option>';
+            Nama_options_str  += '<option value="Burhamuddin Siregar">Burhamuddin Siregar</option>';
+            Nama_options_str  += '<option value="Buyung Pasaribu">Buyung Pasaribu</option>';
+            Nama_options_str  += '<option value="Carles Siadari">Carles Siadari</option>';
+            Nama_options_str  += '<option value="Chairul Wahdi Siregar">Chairul Wahdi Siregar</option>';
+            Nama_options_str  += '<option value="Cosmos">Cosmos</option>';
+            Nama_options_str  += '<option value="Dalil Sudrajat">Dalil Sudrajat</option>';
+            Nama_options_str  += '<option value="Darus Rambe">Darus Rambe</option>';
+            Nama_options_str  += '<option value="Darwin 1">Darwin 1</option>';
+            Nama_options_str  += '<option value="Darwin 2">Darwin 2</option>';
+            Nama_options_str  += '<option value="Darwin 3">Darwin 3</option>';
+            Nama_options_str  += '<option value="Darwis Saragih 1">Darwis Saragih 1</option>';
+            Nama_options_str  += '<option value="Darwis Saragih 2">Darwis Saragih 2</option>';
+            Nama_options_str  += '<option value="Darwis Saragih 3">Darwis Saragih 3</option>';
+            Nama_options_str  += '<option value="Darwis Saragih 4">Darwis Saragih 4</option>';
+            Nama_options_str  += '<option value="Dedi Banisman">Dedi Banisman</option>';
+            Nama_options_str  += '<option value="Dedy Syahputra">Dedy Syahputra</option>';
+            Nama_options_str  += '<option value="Desberia Simbolon 1">Desberia Simbolon 1</option>';
+            Nama_options_str  += '<option value="Desberia Simbolon 2">Desberia Simbolon 2</option>';
+            Nama_options_str  += '<option value="Dewan Harahap 1">Dewan Harahap 1</option>';
+            Nama_options_str  += '<option value="Dewan Harahap 2">Dewan Harahap 2</option>';
+            Nama_options_str  += '<option value="Dioma Simbolon">Dioma Simbolon</option>';
+            Nama_options_str  += '<option value="Dodi Simamora">Dodi Simamora</option>';
+            Nama_options_str  += '<option value="Dogor Simbolon">Dogor Simbolon</option>';
+            Nama_options_str  += '<option value="Dogor Sinaga 1">Dogor Sinaga 1</option>';
+            Nama_options_str  += '<option value="Dogor Sinaga 2">Dogor Sinaga 2</option>';
+            Nama_options_str  += '<option value="Dorsana Rajagukguk">Dorsana Rajagukguk</option>';
+            Nama_options_str  += '<option value="Ebona Simaremare">Ebona Simaremare</option>';
+            Nama_options_str  += '<option value="Edi 1">Edi 1</option>';
+            Nama_options_str  += '<option value="Edi 2">Edi 2</option>';
+            Nama_options_str  += '<option value="Edi Sibuea 1">Edi Sibuea 1</option>';
+            Nama_options_str  += '<option value="Edi Sibuea 2">Edi Sibuea 2</option>';
+            Nama_options_str  += '<option value="Edi Suryono 1">Edi Suryono 1</option>';
+            Nama_options_str  += '<option value="Edi Suryono 2">Edi Suryono 2</option>';
+            Nama_options_str  += '<option value="Edi Suryono 3">Edi Suryono 3</option>';
+            Nama_options_str  += '<option value="Elman Sirait">Elman Sirait</option>';
+            Nama_options_str  += '<option value="Elpina Siregar 1">Elpina Siregar 1</option>';
+            Nama_options_str  += '<option value="Elpina Siregar 2">Elpina Siregar 2</option>';
+            Nama_options_str  += '<option value="Eman Didi 1">Eman Didi 1</option>';
+            Nama_options_str  += '<option value="Eman Didi 2">Eman Didi 2</option>';
+            Nama_options_str  += '<option value="Erwin">Erwin</option>';
+            Nama_options_str  += '<option value="Erwin Purba 1">Erwin Purba 1</option>';
+            Nama_options_str  += '<option value="Erwin Purba 2">Erwin Purba 2</option>';
+            Nama_options_str  += '<option value="Esron Simaremare 1">Esron Simaremare 1</option>';
+            Nama_options_str  += '<option value="Esron Simaremare 2">Esron Simaremare 2</option>';
+            Nama_options_str  += '<option value="Esron Simaremare 3">Esron Simaremare 3</option>';
+            Nama_options_str  += '<option value="Esron Simaremare 4">Esron Simaremare 4</option>';
+            Nama_options_str  += '<option value="Fahmi">Fahmi</option>';
+            Nama_options_str  += '<option value="Franciscus Simbolon 1">Franciscus Simbolon 1</option>';
+            Nama_options_str  += '<option value="Franciscus Simbolon 2">Franciscus Simbolon 2</option>';
+            Nama_options_str  += '<option value="Frengky Damanik">Frengky Damanik</option>';
+            Nama_options_str  += '<option value="Gelpit Siburian 1">Gelpit Siburian 1</option>';
+            Nama_options_str  += '<option value="Gelpit Siburian 2">Gelpit Siburian 2</option>';
+            Nama_options_str  += '<option value="Ginem 1">Ginem 1</option>';
+            Nama_options_str  += '<option value="Ginem 2">Ginem 2</option>';
+            Nama_options_str  += '<option value="Guten Sijabat 1">Guten Sijabat 1</option>';
+            Nama_options_str  += '<option value="Guten Sijabat 2">Guten Sijabat 2</option>';
+            Nama_options_str  += '<option value="HKBP">HKBP</option>';
+            Nama_options_str  += '<option value="Haji Sudirman">Haji Sudirman</option>';
+            Nama_options_str  += '<option value="Harapan Purba">Harapan Purba</option>';
+            Nama_options_str  += '<option value="Heldrita Sibarani">Heldrita Sibarani</option>';
+            Nama_options_str  += '<option value="Helmi Sirait">Helmi Sirait</option>';
+            Nama_options_str  += '<option value="Henny 1">Henny 1</option>';
+            Nama_options_str  += '<option value="Henny 2">Henny 2</option>';
+            Nama_options_str  += '<option value="Herbin Panggabean">Herbin Panggabean</option>';
+            Nama_options_str  += '<option value="Heri">Heri</option>';
+            Nama_options_str  += '<option value="Herliadi">Herliadi</option>';
+            Nama_options_str  += '<option value="Herlina">Herlina</option>';
+            Nama_options_str  += '<option value="Hermansyah">Hermansyah</option>';
+            Nama_options_str  += '<option value="Hidayat Saiful">Hidayat Saiful</option>';
+            Nama_options_str  += '<option value="Hotlan Panggabean">Hotlan Panggabean</option>';
+            Nama_options_str  += '<option value="Hotmaida Sijabat 1">Hotmaida Sijabat 1</option>';
+            Nama_options_str  += '<option value="Hotmaida Sijabat 2">Hotmaida Sijabat 2</option>';
+            Nama_options_str  += '<option value="Hotman Napitu">Hotman Napitu</option>';
+            Nama_options_str  += '<option value="Huban Hasibuan 1">Huban Hasibuan 1</option>';
+            Nama_options_str  += '<option value="Huban Hasibuan 2">Huban Hasibuan 2</option>';
+            Nama_options_str  += '<option value="Idaham Rahmad Dermawan">Idaham Rahmad Dermawan</option>';
+            Nama_options_str  += '<option value="Ilham 1">Ilham 1</option>';
+            Nama_options_str  += '<option value="Ilham 2">Ilham 2</option>';
+            Nama_options_str  += '<option value="Indra Lubis">Indra Lubis</option>';
+            Nama_options_str  += '<option value="Irwan Dani">Irwan Dani</option>';
+            Nama_options_str  += '<option value="Iskandar">Iskandar</option>';
+            Nama_options_str  += '<option value="Ismail Barasa 1">Ismail Barasa 1</option>';
+            Nama_options_str  += '<option value="Ismail Barasa 2">Ismail Barasa 2</option>';
+            Nama_options_str  += '<option value="Isnandar">Isnandar</option>';
+            Nama_options_str  += '<option value="Jaeran Simbolon 1">Jaeran Simbolon 1</option>';
+            Nama_options_str  += '<option value="Jaeran Simbolon 2">Jaeran Simbolon 2</option>';
+            Nama_options_str  += '<option value="Jaeran Simbolon 3">Jaeran Simbolon 3</option>';
+            Nama_options_str  += '<option value="Jaeran Simbolon 4">Jaeran Simbolon 4</option>';
+            Nama_options_str  += '<option value="Jakiah">Jakiah</option>';
+            Nama_options_str  += '<option value="Jamarelang Manurung 1">Jamarelang Manurung 1</option>';
+            Nama_options_str  += '<option value="Jamarelang Manurung 2">Jamarelang Manurung 2</option>';
+            Nama_options_str  += '<option value="Jamarik">Jamarik</option>';
+            Nama_options_str  += '<option value="Jamat 1">Jamat 1</option>';
+            Nama_options_str  += '<option value="Jamat 2">Jamat 2</option>';
+            Nama_options_str  += '<option value="Jamat 3">Jamat 3</option>';
+            Nama_options_str  += '<option value="Jamat 4">Jamat 4</option>';
+            Nama_options_str  += '<option value="Jamser Sitohang">Jamser Sitohang</option>';
+            Nama_options_str  += '<option value="Janpri Tampubolon">Janpri Tampubolon</option>';
+            Nama_options_str  += '<option value="Jansen Manurung 1">Jansen Manurung 1</option>';
+            Nama_options_str  += '<option value="Jansen Manurung 2">Jansen Manurung 2</option>';
+            Nama_options_str  += '<option value="Japarlin Manalu">Japarlin Manalu</option>';
+            Nama_options_str  += '<option value="Jauko Samosir 1">Jauko Samosir 1</option>';
+            Nama_options_str  += '<option value="Jauko Samosir 2">Jauko Samosir 2</option>';
+            Nama_options_str  += '<option value="Jauko Samosir 3">Jauko Samosir 3</option>';
+            Nama_options_str  += '<option value="Jauko Samosir 4">Jauko Samosir 4</option>';
+            Nama_options_str  += '<option value="Jauko Samosir 5">Jauko Samosir 5</option>';
+            Nama_options_str  += '<option value="Jauko Samosir 6">Jauko Samosir 6</option>';
+            Nama_options_str  += '<option value="Jhon Munif 1">Jhon Munif 1</option>';
+            Nama_options_str  += '<option value="Jhon Munif 2">Jhon Munif 2</option>';
+            Nama_options_str  += '<option value="Jhondris Siburian 1">Jhondris Siburian 1</option>';
+            Nama_options_str  += '<option value="Jhondris Siburian 2">Jhondris Siburian 2</option>';
+            Nama_options_str  += '<option value="Jhonni Harahap">Jhonni Harahap</option>';
+            Nama_options_str  += '<option value="Joko Susilo">Joko Susilo</option>';
+            Nama_options_str  += '<option value="Jordan Marbun 1">Jordan Marbun 1</option>';
+            Nama_options_str  += '<option value="Jordan Marbun 2">Jordan Marbun 2</option>';
+            Nama_options_str  += '<option value="Jordan Marbun 3">Jordan Marbun 3</option>';
+            Nama_options_str  += '<option value="Jordan Marbun 4">Jordan Marbun 4</option>';
+            Nama_options_str  += '<option value="Jubaida">Jubaida</option>';
+            Nama_options_str  += '<option value="Juddin Tampubolon 1">Juddin Tampubolon 1</option>';
+            Nama_options_str  += '<option value="Juddin Tampubolon 2">Juddin Tampubolon 2</option>';
+            Nama_options_str  += '<option value="Juhari">Juhari</option>';
+            Nama_options_str  += '<option value="Jujur Panggabean">Jujur Panggabean</option>';
+            Nama_options_str  += '<option value="Jujur Simbolon">Jujur Simbolon</option>';
+            Nama_options_str  += '<option value="Juliani">Juliani</option>';
+            Nama_options_str  += '<option value="Jumadi">Jumadi</option>';
+            Nama_options_str  += '<option value="Jumain 1">Jumain 1</option>';
+            Nama_options_str  += '<option value="Jumain 2">Jumain 2</option>';
+            Nama_options_str  += '<option value="Jumingan 1">Jumingan 1</option>';
+            Nama_options_str  += '<option value="Jumingan 2">Jumingan 2</option>';
+            Nama_options_str  += '<option value="Juniater Simbolon 1">Juniater Simbolon 1</option>';
+            Nama_options_str  += '<option value="Juniater Simbolon 2">Juniater Simbolon 2</option>';
+            Nama_options_str  += '<option value="Juriah Rambe 1">Juriah Rambe 1</option>';
+            Nama_options_str  += '<option value="Juriah Rambe 2">Juriah Rambe 2</option>';
+            Nama_options_str  += '<option value="Kael Tampubolon 1">Kael Tampubolon 1</option>';
+            Nama_options_str  += '<option value="Kael Tampubolon 2">Kael Tampubolon 2</option>';
+            Nama_options_str  += '<option value="Kamida">Kamida</option>';
+            Nama_options_str  += '<option value="Kamsia Samosir 1">Kamsia Samosir 1</option>';
+            Nama_options_str  += '<option value="Kamsia Samosir 2">Kamsia Samosir 2</option>';
+            Nama_options_str  += '<option value="Karmi 1">Karmi 1</option>';
+            Nama_options_str  += '<option value="Karmi 2">Karmi 2</option>';
+            Nama_options_str  += '<option value="Karnadi">Karnadi</option>';
+            Nama_options_str  += '<option value="Kartiman">Kartiman</option>';
+            Nama_options_str  += '<option value="Kasiani">Kasiani</option>';
+            Nama_options_str  += '<option value="Kasiran Pranata">Kasiran Pranata</option>';
+            Nama_options_str  += '<option value="Kasmin Sinaga">Kasmin Sinaga</option>';
+            Nama_options_str  += '<option value="Kasmina Khaidir 1">Kasmina Khaidir 1</option>';
+            Nama_options_str  += '<option value="Kasmina Khaidir 2">Kasmina Khaidir 2</option>';
+            Nama_options_str  += '<option value="Kasmina Khaidir 3">Kasmina Khaidir 3</option>';
+            Nama_options_str  += '<option value="Kasta Warnita Sinaga">Kasta Warnita Sinaga</option>';
+            Nama_options_str  += '<option value="Khairul Wahdi Siregar 1">Khairul Wahdi Siregar 1</option>';
+            Nama_options_str  += '<option value="Khairul Wahdi Siregar 2">Khairul Wahdi Siregar 2</option>';
+            Nama_options_str  += '<option value="Kiswanto">Kiswanto</option>';
+            Nama_options_str  += '<option value="Kormina Sinaga 1">Kormina Sinaga 1</option>';
+            Nama_options_str  += '<option value="Kormina Sinaga 2">Kormina Sinaga 2</option>';
+            Nama_options_str  += '<option value="Kosiadi 1">Kosiadi 1</option>';
+            Nama_options_str  += '<option value="Kosiadi 2">Kosiadi 2</option>';
+            Nama_options_str  += '<option value="Kurnia">Kurnia</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 1">Lamanter Tinambunan 1</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 2">Lamanter Tinambunan 2</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 3">Lamanter Tinambunan 3</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 4">Lamanter Tinambunan 4</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 5">Lamanter Tinambunan 5</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 6">Lamanter Tinambunan 6</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 7">Lamanter Tinambunan 7</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 8">Lamanter Tinambunan 8</option>';
+            Nama_options_str  += '<option value="Lamanter Tinambunan 9">Lamanter Tinambunan 9</option>';
+            Nama_options_str  += '<option value="Lamhumisar Ompusunggu">Lamhumisar Ompusunggu</option>';
+            Nama_options_str  += '<option value="Lamiyem 1">Lamiyem 1</option>';
+            Nama_options_str  += '<option value="Lamiyem 2">Lamiyem 2</option>';
+            Nama_options_str  += '<option value="Lasron">Lasron</option>';
+            Nama_options_str  += '<option value="Leber Sibarani">Leber Sibarani</option>';
+            Nama_options_str  += '<option value="Leonardo 1">Leonardo 1</option>';
+            Nama_options_str  += '<option value="Leonardo 2">Leonardo 2</option>';
+            Nama_options_str  += '<option value="Lestina Nainggolan">Lestina Nainggolan</option>';
+            Nama_options_str  += '<option value="Liatur Simanjuntak">Liatur Simanjuntak</option>';
+            Nama_options_str  += '<option value="Lintong Sitanggang">Lintong Sitanggang</option>';
+            Nama_options_str  += '<option value="Liswati 1">Liswati 1</option>';
+            Nama_options_str  += '<option value="Liswati 2">Liswati 2</option>';
+            Nama_options_str  += '<option value="Lonsen Sinaga 1">Lonsen Sinaga 1</option>';
+            Nama_options_str  += '<option value="Lonsen Sinaga 2">Lonsen Sinaga 2</option>';
+            Nama_options_str  += '<option value="Lonsen Sinaga 3">Lonsen Sinaga 3</option>';
+            Nama_options_str  += '<option value="M. Tira Manurung">M. Tira Manurung</option>';
+            Nama_options_str  += '<option value="M.Syafii 1">M.Syafii 1</option>';
+            Nama_options_str  += '<option value="M.Syafii 2">M.Syafii 2</option>';
+            Nama_options_str  += '<option value="Madian Harahap">Madian Harahap</option>';
+            Nama_options_str  += '<option value="Mahyadi">Mahyadi</option>';
+            Nama_options_str  += '<option value="Maju Tampubolon 1">Maju Tampubolon 1</option>';
+            Nama_options_str  += '<option value="Maju Tampubolon 2">Maju Tampubolon 2</option>';
+            Nama_options_str  += '<option value="Malina">Malina</option>';
+            Nama_options_str  += '<option value="Mangapon Malau 1">Mangapon Malau 1</option>';
+            Nama_options_str  += '<option value="Mangapon Malau 2">Mangapon Malau 2</option>';
+            Nama_options_str  += '<option value="Mangapon Malau 3">Mangapon Malau 3</option>';
+            Nama_options_str  += '<option value="Mangapon Malau 4">Mangapon Malau 4</option>';
+            Nama_options_str  += '<option value="Mangara Sitanggang 1">Mangara Sitanggang 1</option>';
+            Nama_options_str  += '<option value="Mangara Sitanggang 2">Mangara Sitanggang 2</option>';
+            Nama_options_str  += '<option value="Mangatas Simbolon 1">Mangatas Simbolon 1</option>';
+            Nama_options_str  += '<option value="Mangatas Simbolon 2">Mangatas Simbolon 2</option>';
+            Nama_options_str  += '<option value="Mangatas Simbolon 3">Mangatas Simbolon 3</option>';
+            Nama_options_str  += '<option value="Mangatas Simbolon 4">Mangatas Simbolon 4</option>';
+            Nama_options_str  += '<option value="Manorang">Manorang</option>';
+            Nama_options_str  += '<option value="Marena Sitohang 1">Marena Sitohang 1</option>';
+            Nama_options_str  += '<option value="Marena Sitohang 2">Marena Sitohang 2</option>';
+            Nama_options_str  += '<option value="Marfilim Ompusunggu 1">Marfilim Ompusunggu 1</option>';
+            Nama_options_str  += '<option value="Marfilim Ompusunggu 2">Marfilim Ompusunggu 2</option>';
+            Nama_options_str  += '<option value="Mariyani 1">Mariyani 1</option>';
+            Nama_options_str  += '<option value="Mariyani 2">Mariyani 2</option>';
+            Nama_options_str  += '<option value="Marolop Napitu 1">Marolop Napitu 1</option>';
+            Nama_options_str  += '<option value="Marolop Napitu 2">Marolop Napitu 2</option>';
+            Nama_options_str  += '<option value="Marolop Napitu 3">Marolop Napitu 3</option>';
+            Nama_options_str  += '<option value="Marolop Napitu 4">Marolop Napitu 4</option>';
+            Nama_options_str  += '<option value="Martin Hutapea 1">Martin Hutapea 1</option>';
+            Nama_options_str  += '<option value="Martin Hutapea 2">Martin Hutapea 2</option>';
+            Nama_options_str  += '<option value="Martin Nainggolan 1">Martin Nainggolan 1</option>';
+            Nama_options_str  += '<option value="Martin Nainggolan 2">Martin Nainggolan 2</option>';
+            Nama_options_str  += '<option value="Martin Nainggolan 3">Martin Nainggolan 3</option>';
+            Nama_options_str  += '<option value="Martin Sibarani 1">Martin Sibarani 1</option>';
+            Nama_options_str  += '<option value="Martin Sibarani 2">Martin Sibarani 2</option>';
+            Nama_options_str  += '<option value="Martin Sibarani 3">Martin Sibarani 3</option>';
+            Nama_options_str  += '<option value="Martin Sibarani 4">Martin Sibarani 4</option>';
+            Nama_options_str  += '<option value="Martua Sagala 1">Martua Sagala 1</option>';
+            Nama_options_str  += '<option value="Martua Sagala 2">Martua Sagala 2</option>';
+            Nama_options_str  += '<option value="Martua Sagala 3">Martua Sagala 3</option>';
+            Nama_options_str  += '<option value="Martua Sagala 4">Martua Sagala 4</option>';
+            Nama_options_str  += '<option value="Maruba Tampubolon">Maruba Tampubolon</option>';
+            Nama_options_str  += '<option value="Marudut Silalahi 1">Marudut Silalahi 1</option>';
+            Nama_options_str  += '<option value="Marudut Silalahi 2">Marudut Silalahi 2</option>';
+            Nama_options_str  += '<option value="Marudut Silalahi 3">Marudut Silalahi 3</option>';
+            Nama_options_str  += '<option value="Maruli Tua Manalu 1">Maruli Tua Manalu 1</option>';
+            Nama_options_str  += '<option value="Maruli Tua Manalu 2">Maruli Tua Manalu 2</option>';
+            Nama_options_str  += '<option value="Maruli Tua Sitorus 1">Maruli Tua Sitorus 1</option>';
+            Nama_options_str  += '<option value="Maruli Tua Sitorus 2">Maruli Tua Sitorus 2</option>';
+            Nama_options_str  += '<option value="Marwanson Simbolon">Marwanson Simbolon</option>';
+            Nama_options_str  += '<option value="Maslan Damanik 1">Maslan Damanik 1</option>';
+            Nama_options_str  += '<option value="Maslan Damanik 2">Maslan Damanik 2</option>';
+            Nama_options_str  += '<option value="Maslan Damanik 3">Maslan Damanik 3</option>';
+            Nama_options_str  += '<option value="Masniar">Masniar</option>';
+            Nama_options_str  += '<option value="Matnauli Rambe">Matnauli Rambe</option>';
+            Nama_options_str  += '<option value="Mesgini">Mesgini</option>';
+            Nama_options_str  += '<option value="Mesyatik">Mesyatik</option>';
+            Nama_options_str  += '<option value="Mhd Yusuf 1">Mhd Yusuf 1</option>';
+            Nama_options_str  += '<option value="Mhd Yusuf 2">Mhd Yusuf 2</option>';
+            Nama_options_str  += '<option value="Mika Ria Simanjuntak 1">Mika Ria Simanjuntak 1</option>';
+            Nama_options_str  += '<option value="Mika Ria Simanjuntak 2">Mika Ria Simanjuntak 2</option>';
+            Nama_options_str  += '<option value="Mikael Sianturi">Mikael Sianturi</option>';
+            Nama_options_str  += '<option value="Misdi Nasution">Misdi Nasution</option>';
+            Nama_options_str  += '<option value="Miswanto 1">Miswanto 1</option>';
+            Nama_options_str  += '<option value="Miswanto 2">Miswanto 2</option>';
+            Nama_options_str  += '<option value="Monang Sidabutar">Monang Sidabutar</option>';
+            Nama_options_str  += '<option value="Monikem">Monikem</option>';
+            Nama_options_str  += '<option value="Moriatil Rajagukguk">Moriatil Rajagukguk</option>';
+            Nama_options_str  += '<option value="Muaraulan Siregar 1">Muaraulan Siregar 1</option>';
+            Nama_options_str  += '<option value="Muaraulan Siregar 2">Muaraulan Siregar 2</option>';
+            Nama_options_str  += '<option value="Muaraulan Siregar 3">Muaraulan Siregar 3</option>';
+            Nama_options_str  += '<option value="Murni Sihombing 1">Murni Sihombing 1</option>';
+            Nama_options_str  += '<option value="Murni Sihombing 2">Murni Sihombing 2</option>';
+            Nama_options_str  += '<option value="Murni Sihombing 3">Murni Sihombing 3</option>';
+            Nama_options_str  += '<option value="Nanni Simaremare 1">Nanni Simaremare 1</option>';
+            Nama_options_str  += '<option value="Nanni Simaremare 2">Nanni Simaremare 2</option>';
+            Nama_options_str  += '<option value="Ngadono">Ngadono</option>';
+            Nama_options_str  += '<option value="Ngatijo 1">Ngatijo 1</option>';
+            Nama_options_str  += '<option value="Ngatijo 2">Ngatijo 2</option>';
+            Nama_options_str  += '<option value="Ngatijo 3">Ngatijo 3</option>';
+            Nama_options_str  += '<option value="Ngatijo 4">Ngatijo 4</option>';
+            Nama_options_str  += '<option value="Ngatim">Ngatim</option>';
+            Nama_options_str  += '<option value="Ngatimin 1">Ngatimin 1</option>';
+            Nama_options_str  += '<option value="Ngatimin 2">Ngatimin 2</option>';
+            Nama_options_str  += '<option value="Norma Manurung 1">Norma Manurung 1</option>';
+            Nama_options_str  += '<option value="Norma Manurung 2">Norma Manurung 2</option>';
+            Nama_options_str  += '<option value="Norma Manurung 3">Norma Manurung 3</option>';
+            Nama_options_str  += '<option value="Nover Rajagukguk">Nover Rajagukguk</option>';
+            Nama_options_str  += '<option value="Novha">Novha</option>';
+            Nama_options_str  += '<option value="Nukman Damanik">Nukman Damanik</option>';
+            Nama_options_str  += '<option value="Nur Jamiah Siregar 1">Nur Jamiah Siregar 1</option>';
+            Nama_options_str  += '<option value="Nur Jamiah Siregar 2">Nur Jamiah Siregar 2</option>';
+            Nama_options_str  += '<option value="Nuranto">Nuranto</option>';
+            Nama_options_str  += '<option value="Nurhayati">Nurhayati</option>';
+            Nama_options_str  += '<option value="Nurjamiah">Nurjamiah</option>';
+            Nama_options_str  += '<option value="Pagaria Silalahi">Pagaria Silalahi</option>';
+            Nama_options_str  += '<option value="Paidi 1">Paidi 1</option>';
+            Nama_options_str  += '<option value="Paidi 2">Paidi 2</option>';
+            Nama_options_str  += '<option value="Paiman">Paiman</option>';
+            Nama_options_str  += '<option value="Paingan">Paingan</option>';
+            Nama_options_str  += '<option value="Paino">Paino</option>';
+            Nama_options_str  += '<option value="Pantus Rogat Ompusunggu 1">Pantus Rogat Ompusunggu 1</option>';
+            Nama_options_str  += '<option value="Pantus Rogat Ompusunggu 2">Pantus Rogat Ompusunggu 2</option>';
+            Nama_options_str  += '<option value="Pantus Rogat Ompusunggu 3">Pantus Rogat Ompusunggu 3</option>';
+            Nama_options_str  += '<option value="Parulian Rajagukguk 1">Parulian Rajagukguk 1</option>';
+            Nama_options_str  += '<option value="Parulian Rajagukguk 2">Parulian Rajagukguk 2</option>';
+            Nama_options_str  += '<option value="Parulian Situngkir 1">Parulian Situngkir 1</option>';
+            Nama_options_str  += '<option value="Parulian Situngkir 2">Parulian Situngkir 2</option>';
+            Nama_options_str  += '<option value="Pasuria">Pasuria</option>';
+            Nama_options_str  += '<option value="Pasuria Sitinjak">Pasuria Sitinjak</option>';
+            Nama_options_str  += '<option value="Pettamin Manurung">Pettamin Manurung</option>';
+            Nama_options_str  += '<option value="Phidel Ramos Siregar 1">Phidel Ramos Siregar 1</option>';
+            Nama_options_str  += '<option value="Phidel Ramos Siregar 2">Phidel Ramos Siregar 2</option>';
+            Nama_options_str  += '<option value="Phidel Ramos Siregar 3">Phidel Ramos Siregar 3</option>';
+            Nama_options_str  += '<option value="Phidel Ramos Siregar 4">Phidel Ramos Siregar 4</option>';
+            Nama_options_str  += '<option value="Phidel Ramos Siregar 5">Phidel Ramos Siregar 5</option>';
+            Nama_options_str  += '<option value="Pongirim Melda Siregar">Pongirim Melda Siregar</option>';
+            Nama_options_str  += '<option value="Ponijan 1">Ponijan 1</option>';
+            Nama_options_str  += '<option value="Ponijan 2">Ponijan 2</option>';
+            Nama_options_str  += '<option value="Ponijan Siregar 1">Ponijan Siregar 1</option>';
+            Nama_options_str  += '<option value="Ponijan Siregar 2">Ponijan Siregar 2</option>';
+            Nama_options_str  += '<option value="Ponijan Siregar 3">Ponijan Siregar 3</option>';
+            Nama_options_str  += '<option value="Poniran">Poniran</option>';
+            Nama_options_str  += '<option value="Ponisah">Ponisah</option>';
+            Nama_options_str  += '<option value="Pulo Tampubolon">Pulo Tampubolon</option>';
+            Nama_options_str  += '<option value="Purnama Manik">Purnama Manik</option>';
+            Nama_options_str  += '<option value="Purnama Siburian 1">Purnama Siburian 1</option>';
+            Nama_options_str  += '<option value="Purnama Siburian 2">Purnama Siburian 2</option>';
+            Nama_options_str  += '<option value="Ramli Situmorang">Ramli Situmorang</option>';
+            Nama_options_str  += '<option value="Ramses Siregar 1">Ramses Siregar 1</option>';
+            Nama_options_str  += '<option value="Ramses Siregar 2">Ramses Siregar 2</option>';
+            Nama_options_str  += '<option value="Ramses Siregar 3">Ramses Siregar 3</option>';
+            Nama_options_str  += '<option value="Ramses Siregar 4">Ramses Siregar 4</option>';
+            Nama_options_str  += '<option value="Rapolo">Rapolo</option>';
+            Nama_options_str  += '<option value="Rasmi">Rasmi</option>';
+            Nama_options_str  += '<option value="Resinta Sihombing 1">Resinta Sihombing 1</option>';
+            Nama_options_str  += '<option value="Resinta Sihombing 2">Resinta Sihombing 2</option>';
+            Nama_options_str  += '<option value="Riadi 1">Riadi 1</option>';
+            Nama_options_str  += '<option value="Riadi 2">Riadi 2</option>';
+            Nama_options_str  += '<option value="Rianto 1">Rianto 1</option>';
+            Nama_options_str  += '<option value="Rianto 2">Rianto 2</option>';
+            Nama_options_str  += '<option value="Rianto 3">Rianto 3</option>';
+            Nama_options_str  += '<option value="Riduwan">Riduwan</option>';
+            Nama_options_str  += '<option value="Rinaldi R Nainggolan">Rinaldi R Nainggolan</option>';
+            Nama_options_str  += '<option value="Rini Widianti 1">Rini Widianti 1</option>';
+            Nama_options_str  += '<option value="Rini Widianti 2">Rini Widianti 2</option>';
+            Nama_options_str  += '<option value="Rismauli Gultom">Rismauli Gultom</option>';
+            Nama_options_str  += '<option value="Rismauli Manalu">Rismauli Manalu</option>';
+            Nama_options_str  += '<option value="Rismawati Turnip 1">Rismawati Turnip 1</option>';
+            Nama_options_str  += '<option value="Rismawati Turnip 2">Rismawati Turnip 2</option>';
+            Nama_options_str  += '<option value="Riwanto">Riwanto</option>';
+            Nama_options_str  += '<option value="Robby Purba">Robby Purba</option>';
+            Nama_options_str  += '<option value="Robet Sitompul">Robet Sitompul</option>';
+            Nama_options_str  += '<option value="Romaini">Romaini</option>';
+            Nama_options_str  += '<option value="Ronal Manurung 1">Ronal Manurung 1</option>';
+            Nama_options_str  += '<option value="Ronal Manurung 2">Ronal Manurung 2</option>';
+            Nama_options_str  += '<option value="Rosman Panggabean 1">Rosman Panggabean 1</option>';
+            Nama_options_str  += '<option value="Rosman Panggabean 2">Rosman Panggabean 2</option>';
+            Nama_options_str  += '<option value="Rubianto">Rubianto</option>';
+            Nama_options_str  += '<option value="Rudiman Manurung 1">Rudiman Manurung 1</option>';
+            Nama_options_str  += '<option value="Rudiman Manurung 2">Rudiman Manurung 2</option>';
+            Nama_options_str  += '<option value="Rudiman Manurung 3">Rudiman Manurung 3</option>';
+            Nama_options_str  += '<option value="Rusdiana Sinaga 1">Rusdiana Sinaga 1</option>';
+            Nama_options_str  += '<option value="Rusdiana Sinaga 2">Rusdiana Sinaga 2</option>';
+            Nama_options_str  += '<option value="Rusdiana Sinaga 3">Rusdiana Sinaga 3</option>';
+            Nama_options_str  += '<option value="Ruslan 1">Ruslan 1</option>';
+            Nama_options_str  += '<option value="Ruslan 2">Ruslan 2</option>';
+            Nama_options_str  += '<option value="Ruslan Gultom">Ruslan Gultom</option>';
+            Nama_options_str  += '<option value="Ruslan Sinaga">Ruslan Sinaga</option>';
+            Nama_options_str  += '<option value="Rusmina Pakpahan">Rusmina Pakpahan</option>';
+            Nama_options_str  += '<option value="Rusnia HTB">Rusnia HTB</option>';
+            Nama_options_str  += '<option value="Ruspina Ompusunggu">Ruspina Ompusunggu</option>';
+            Nama_options_str  += '<option value="Sabarruddin Siregar 1">Sabarruddin Siregar 1</option>';
+            Nama_options_str  += '<option value="Sabarruddin Siregar 2">Sabarruddin Siregar 2</option>';
+            Nama_options_str  += '<option value="Safari">Safari</option>';
+            Nama_options_str  += '<option value="Sahadi">Sahadi</option>';
+            Nama_options_str  += '<option value="Sahat Ginomgom Sianturi">Sahat Ginomgom Sianturi</option>';
+            Nama_options_str  += '<option value="Sahroji">Sahroji</option>';
+            Nama_options_str  += '<option value="Saida br Sihombing">Saida br Sihombing</option>';
+            Nama_options_str  += '<option value="Samian Amri Purba 1">Samian Amri Purba 1</option>';
+            Nama_options_str  += '<option value="Samian Amri Purba 2">Samian Amri Purba 2</option>';
+            Nama_options_str  += '<option value="Samian Amri Purba 3">Samian Amri Purba 3</option>';
+            Nama_options_str  += '<option value="Samian Amri Purba 4">Samian Amri Purba 4</option>';
+            Nama_options_str  += '<option value="Samila">Samila</option>';
+            Nama_options_str  += '<option value="Samingan">Samingan</option>';
+            Nama_options_str  += '<option value="Samino 1">Samino 1</option>';
+            Nama_options_str  += '<option value="Samino 2">Samino 2</option>';
+            Nama_options_str  += '<option value="Samiran 1">Samiran 1</option>';
+            Nama_options_str  += '<option value="Samiran 2">Samiran 2</option>';
+            Nama_options_str  += '<option value="Sampa Arjuna 1">Sampa Arjuna 1</option>';
+            Nama_options_str  += '<option value="Sampa Arjuna 2">Sampa Arjuna 2</option>';
+            Nama_options_str  += '<option value="Samsudin">Samsudin</option>';
+            Nama_options_str  += '<option value="Sandro Sianturi">Sandro Sianturi</option>';
+            Nama_options_str  += '<option value="Sania Nasution">Sania Nasution</option>';
+            Nama_options_str  += '<option value="Santi br Haloho">Santi br Haloho</option>';
+            Nama_options_str  += '<option value="Saormaniru Sitohang 1">Saormaniru Sitohang 1</option>';
+            Nama_options_str  += '<option value="Saormaniru Sitohang 2">Saormaniru Sitohang 2</option>';
+            Nama_options_str  += '<option value="Saormaniru Sitohang 3">Saormaniru Sitohang 3</option>';
+            Nama_options_str  += '<option value="Saormaniru Sitohang 4">Saormaniru Sitohang 4</option>';
+            Nama_options_str  += '<option value="Saormaniru Sitohang 5">Saormaniru Sitohang 5</option>';
+            Nama_options_str  += '<option value="Saormaniru Sitohang 6">Saormaniru Sitohang 6</option>';
+            Nama_options_str  += '<option value="Saprizal">Saprizal</option>';
+            Nama_options_str  += '<option value="Sarbaini">Sarbaini</option>';
+            Nama_options_str  += '<option value="Sardi">Sardi</option>';
+            Nama_options_str  += '<option value="Sari Purnama Tambunan 1">Sari Purnama Tambunan 1</option>';
+            Nama_options_str  += '<option value="Sari Purnama Tambunan 2">Sari Purnama Tambunan 2</option>';
+            Nama_options_str  += '<option value="Sari Purnama Tambunan 3">Sari Purnama Tambunan 3</option>';
+            Nama_options_str  += '<option value="Sariaman Purba">Sariaman Purba</option>';
+            Nama_options_str  += '<option value="Sariani 1">Sariani 1</option>';
+            Nama_options_str  += '<option value="Sariani 2">Sariani 2</option>';
+            Nama_options_str  += '<option value="Sarifah Saragih">Sarifah Saragih</option>';
+            Nama_options_str  += '<option value="Saring">Saring</option>';
+            Nama_options_str  += '<option value="Sarino">Sarino</option>';
+            Nama_options_str  += '<option value="Sarlina Simbolon 1">Sarlina Simbolon 1</option>';
+            Nama_options_str  += '<option value="Sarlina Simbolon 2">Sarlina Simbolon 2</option>';
+            Nama_options_str  += '<option value="Sarno 1">Sarno 1</option>';
+            Nama_options_str  += '<option value="Sarno 2">Sarno 2</option>';
+            Nama_options_str  += '<option value="Sarno 3">Sarno 3</option>';
+            Nama_options_str  += '<option value="Sarno 4">Sarno 4</option>';
+            Nama_options_str  += '<option value="Sarpen Purba">Sarpen Purba</option>';
+            Nama_options_str  += '<option value="Sarpian">Sarpian</option>';
+            Nama_options_str  += '<option value="Sastro Jonatan Sihotang">Sastro Jonatan Sihotang</option>';
+            Nama_options_str  += '<option value="Sawaluddin Sitohang 1">Sawaluddin Sitohang 1</option>';
+            Nama_options_str  += '<option value="Sawaluddin Sitohang 2">Sawaluddin Sitohang 2</option>';
+            Nama_options_str  += '<option value="Sawaluddin Sitohang 3">Sawaluddin Sitohang 3</option>';
+            Nama_options_str  += '<option value="Sawaluddin Sitohang 4">Sawaluddin Sitohang 4</option>';
+            Nama_options_str  += '<option value="Sawiji 1">Sawiji 1</option>';
+            Nama_options_str  += '<option value="Sawiji 2">Sawiji 2</option>';
+            Nama_options_str  += '<option value="Semi 1">Semi 1</option>';
+            Nama_options_str  += '<option value="Semi 2">Semi 2</option>';
+            Nama_options_str  += '<option value="Sidik">Sidik</option>';
+            Nama_options_str  += '<option value="Sihol Marbun 1">Sihol Marbun 1</option>';
+            Nama_options_str  += '<option value="Sihol Marbun 2">Sihol Marbun 2</option>';
+            Nama_options_str  += '<option value="Sihol Marbun 3">Sihol Marbun 3</option>';
+            Nama_options_str  += '<option value="Sihol Marbun 4">Sihol Marbun 4</option>';
+            Nama_options_str  += '<option value="Sinur Pandiangan">Sinur Pandiangan</option>';
+            Nama_options_str  += '<option value="Siran 1">Siran 1</option>';
+            Nama_options_str  += '<option value="Siran 2">Siran 2</option>';
+            Nama_options_str  += '<option value="Siti Sa&apos;adah">Siti Sa&apos;adah</option>';
+            Nama_options_str  += '<option value="Solmi 1">Solmi 1</option>';
+            Nama_options_str  += '<option value="Solmi 2">Solmi 2</option>';
+            Nama_options_str  += '<option value="Sopar Manalu 1">Sopar Manalu 1</option>';
+            Nama_options_str  += '<option value="Sopar Manalu 2">Sopar Manalu 2</option>';
+            Nama_options_str  += '<option value="Sri Darti">Sri Darti</option>';
+            Nama_options_str  += '<option value="Sri Sulastri Sitinjak">Sri Sulastri Sitinjak</option>';
+            Nama_options_str  += '<option value="Sri Wahyuni">Sri Wahyuni</option>';
+            Nama_options_str  += '<option value="Sriyani 1">Sriyani 1</option>';
+            Nama_options_str  += '<option value="Sriyani 2">Sriyani 2</option>';
+            Nama_options_str  += '<option value="Subakir">Subakir</option>';
+            Nama_options_str  += '<option value="Subur Simamora">Subur Simamora</option>';
+            Nama_options_str  += '<option value="Sudiarto Manalu 1">Sudiarto Manalu 1</option>';
+            Nama_options_str  += '<option value="Sudiarto Manalu 2">Sudiarto Manalu 2</option>';
+            Nama_options_str  += '<option value="Sudirman">Sudirman</option>';
+            Nama_options_str  += '<option value="Sudirto Manalu">Sudirto Manalu</option>';
+            Nama_options_str  += '<option value="Sugito">Sugito</option>';
+            Nama_options_str  += '<option value="Suhadi">Suhadi</option>';
+            Nama_options_str  += '<option value="Suhendra 1">Suhendra 1</option>';
+            Nama_options_str  += '<option value="Suhendra 2">Suhendra 2</option>';
+            Nama_options_str  += '<option value="Sukamto">Sukamto</option>';
+            Nama_options_str  += '<option value="Sukeni">Sukeni</option>';
+            Nama_options_str  += '<option value="Sukinem">Sukinem</option>';
+            Nama_options_str  += '<option value="Sulasmi">Sulasmi</option>';
+            Nama_options_str  += '<option value="Suliyem">Suliyem</option>';
+            Nama_options_str  += '<option value="Sumardi">Sumardi</option>';
+            Nama_options_str  += '<option value="Sumarno 1">Sumarno 1</option>';
+            Nama_options_str  += '<option value="Sumarno 2">Sumarno 2</option>';
+            Nama_options_str  += '<option value="Sunardi 1">Sunardi 1</option>';
+            Nama_options_str  += '<option value="Sunardi 2">Sunardi 2</option>';
+            Nama_options_str  += '<option value="Sunardi 3">Sunardi 3</option>';
+            Nama_options_str  += '<option value="Sunardi 4">Sunardi 4</option>';
+            Nama_options_str  += '<option value="Sunardi Batubara">Sunardi Batubara</option>';
+            Nama_options_str  += '<option value="Supatman">Supatman</option>';
+            Nama_options_str  += '<option value="Supiran">Supiran</option>';
+            Nama_options_str  += '<option value="Supiran Purba 1">Supiran Purba 1</option>';
+            Nama_options_str  += '<option value="Supiran Purba 2">Supiran Purba 2</option>';
+            Nama_options_str  += '<option value="Supratman 1">Supratman 1</option>';
+            Nama_options_str  += '<option value="Supratman 2">Supratman 2</option>';
+            Nama_options_str  += '<option value="Supriadi">Supriadi</option>';
+            Nama_options_str  += '<option value="Supriyanto">Supriyanto</option>';
+            Nama_options_str  += '<option value="Supriyanto Sugito">Supriyanto Sugito</option>';
+            Nama_options_str  += '<option value="Suradi">Suradi</option>';
+            Nama_options_str  += '<option value="Surahman 1">Surahman 1</option>';
+            Nama_options_str  += '<option value="Surahman 2">Surahman 2</option>';
+            Nama_options_str  += '<option value="Surahman 3">Surahman 3</option>';
+            Nama_options_str  += '<option value="Surandi">Surandi</option>';
+            Nama_options_str  += '<option value="Suratni">Suratni</option>';
+            Nama_options_str  += '<option value="Suriani">Suriani</option>';
+            Nama_options_str  += '<option value="Suryano 1">Suryano 1</option>';
+            Nama_options_str  += '<option value="Suryano 2">Suryano 2</option>';
+            Nama_options_str  += '<option value="Suryano 3">Suryano 3</option>';
+            Nama_options_str  += '<option value="Suryanti">Suryanti</option>';
+            Nama_options_str  += '<option value="Suryono 1">Suryono 1</option>';
+            Nama_options_str  += '<option value="Suryono 2">Suryono 2</option>';
+            Nama_options_str  += '<option value="Sutar K 1">Sutar K 1</option>';
+            Nama_options_str  += '<option value="Sutar K 2">Sutar K 2</option>';
+            Nama_options_str  += '<option value="Sutresno">Sutresno</option>';
+            Nama_options_str  += '<option value="Sutrisno 1">Sutrisno 1</option>';
+            Nama_options_str  += '<option value="Sutrisno 2">Sutrisno 2</option>';
+            Nama_options_str  += '<option value="Sutrisno 3">Sutrisno 3</option>';
+            Nama_options_str  += '<option value="Suwardi">Suwardi</option>';
+            Nama_options_str  += '<option value="Suwono">Suwono</option>';
+            Nama_options_str  += '<option value="Suyatno">Suyatno</option>';
+            Nama_options_str  += '<option value="Swandi Purba 1">Swandi Purba 1</option>';
+            Nama_options_str  += '<option value="Swandi Purba 2">Swandi Purba 2</option>';
+            Nama_options_str  += '<option value="Swandi Purba 3">Swandi Purba 3</option>';
+            Nama_options_str  += '<option value="Swarly">Swarly</option>';
+            Nama_options_str  += '<option value="Syafri Ramadani">Syafri Ramadani</option>';
+            Nama_options_str  += '<option value="Syafrijal">Syafrijal</option>';
+            Nama_options_str  += '<option value="Syahriaman Saragih">Syahriaman Saragih</option>';
+            Nama_options_str  += '<option value="Syaiful Bahri 1">Syaiful Bahri 1</option>';
+            Nama_options_str  += '<option value="Syaiful Bahri 2">Syaiful Bahri 2</option>';
+            Nama_options_str  += '<option value="Syaiful Bahri 3">Syaiful Bahri 3</option>';
+            Nama_options_str  += '<option value="Syaiful Bahri 4">Syaiful Bahri 4</option>';
+            Nama_options_str  += '<option value="Syarel">Syarel</option>';
+            Nama_options_str  += '<option value="Tahi Siregar">Tahi Siregar</option>';
+            Nama_options_str  += '<option value="Tamsil Husni 1">Tamsil Husni 1</option>';
+            Nama_options_str  += '<option value="Tamsil Husni 2">Tamsil Husni 2</option>';
+            Nama_options_str  += '<option value="Tariono">Tariono</option>';
+            Nama_options_str  += '<option value="Teguh">Teguh</option>';
+            Nama_options_str  += '<option value="Teti Marpaung">Teti Marpaung</option>';
+            Nama_options_str  += '<option value="Tianur Tampubolon">Tianur Tampubolon</option>';
+            Nama_options_str  += '<option value="Tinour Siburian">Tinour Siburian</option>';
+            Nama_options_str  += '<option value="Tioria Manurung 1">Tioria Manurung 1</option>';
+            Nama_options_str  += '<option value="Tioria Manurung 2">Tioria Manurung 2</option>';
+            Nama_options_str  += '<option value="Tiraman Tampubolon">Tiraman Tampubolon</option>';
+            Nama_options_str  += '<option value="Tiur Butar-Butar">Tiur Butar-Butar</option>';
+            Nama_options_str  += '<option value="Togar Malau">Togar Malau</option>';
+            Nama_options_str  += '<option value="Tolok">Tolok</option>';
+            Nama_options_str  += '<option value="Tuani Sibarani">Tuani Sibarani</option>';
+            Nama_options_str  += '<option value="Tumpak Situmorang">Tumpak Situmorang</option>';
+            Nama_options_str  += '<option value="Tunggul Ompusunggu 1">Tunggul Ompusunggu 1</option>';
+            Nama_options_str  += '<option value="Tunggul Ompusunggu 2">Tunggul Ompusunggu 2</option>';
+            Nama_options_str  += '<option value="Tunut">Tunut</option>';
+            Nama_options_str  += '<option value="Valentina Simbolon">Valentina Simbolon</option>';
+            Nama_options_str  += '<option value="Wagiman 1">Wagiman 1</option>';
+            Nama_options_str  += '<option value="Wagiman 2">Wagiman 2</option>';
+            Nama_options_str  += '<option value="Wagimun 1">Wagimun 1</option>';
+            Nama_options_str  += '<option value="Wagimun 2">Wagimun 2</option>';
+            Nama_options_str  += '<option value="Wagimun 3">Wagimun 3</option>';
+            Nama_options_str  += '<option value="Wagito 1">Wagito 1</option>';
+            Nama_options_str  += '<option value="Wagito 2">Wagito 2</option>';
+            Nama_options_str  += '<option value="Wakijan 1">Wakijan 1</option>';
+            Nama_options_str  += '<option value="Wakijan 2">Wakijan 2</option>';
+            Nama_options_str  += '<option value="Wakijan 3">Wakijan 3</option>';
+            Nama_options_str  += '<option value="Waluyo 1">Waluyo 1</option>';
+            Nama_options_str  += '<option value="Waluyo 2">Waluyo 2</option>';
+            Nama_options_str  += '<option value="Wantoro">Wantoro</option>';
+            Nama_options_str  += '<option value="Waris">Waris</option>';
+            Nama_options_str  += '<option value="Wartini 1">Wartini 1</option>';
+            Nama_options_str  += '<option value="Wartini 2">Wartini 2</option>';
+            Nama_options_str  += '<option value="Wartini 3">Wartini 3</option>';
+            Nama_options_str  += '<option value="Wartini 4">Wartini 4</option>';
+            Nama_options_str  += '<option value="Wartini 5">Wartini 5</option>';
+            Nama_options_str  += '<option value="Wartini 6">Wartini 6</option>';
+            Nama_options_str  += '<option value="Wasni">Wasni</option>';
+            Nama_options_str  += '<option value="Widawati Sitorus">Widawati Sitorus</option>';
+            Nama_options_str  += '<option value="Wilpritua Tampubolon">Wilpritua Tampubolon</option>';
+            Nama_options_str  += '<option value="Yusmawati 1">Yusmawati 1</option>';
+            Nama_options_str  += '<option value="Yusmawati 10">Yusmawati 10</option>';
+            Nama_options_str  += '<option value="Yusmawati 11">Yusmawati 11</option>';
+            Nama_options_str  += '<option value="Yusmawati 2">Yusmawati 2</option>';
+            Nama_options_str  += '<option value="Yusmawati 3">Yusmawati 3</option>';
+            Nama_options_str  += '<option value="Yusmawati 4">Yusmawati 4</option>';
+            Nama_options_str  += '<option value="Yusmawati 5">Yusmawati 5</option>';
+            Nama_options_str  += '<option value="Yusmawati 6">Yusmawati 6</option>';
+            Nama_options_str  += '<option value="Yusmawati 7">Yusmawati 7</option>';
+            Nama_options_str  += '<option value="Yusmawati 8">Yusmawati 8</option>';
+            Nama_options_str  += '<option value="Yusmawati 9">Yusmawati 9</option>';
+            sel_Nama.innerHTML = Nama_options_str;
+            div_Nama.appendChild(sel_Nama);
+            var lab_Nama = document.createElement('div');
+            lab_Nama.innerHTML = 'Nama';
+            lab_Nama.className = 'filterlabel';
+            div_Nama.appendChild(lab_Nama);
+            var reset_Nama = document.createElement('div');
+            reset_Nama.innerHTML = 'clear filter';
+            reset_Nama.className = 'filterlabel';
+            reset_Nama.onclick = function() {
+                var options = document.getElementById("sel_Nama").options;
+                for (var i=0; i < options.length; i++) {
+                    options[i].selected = false;
+                }
+                filterFunc();
+            };
+            div_Nama.appendChild(reset_Nama);
+        </script>        
+    </body>
+</html>
